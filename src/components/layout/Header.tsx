@@ -6,7 +6,7 @@ import { primaryNav, site, utilityNav } from "@/data/site";
 import { useHeaderScrollState } from "@/hooks/useHeaderScrollState";
 import { cn } from "@/lib/utils";
 
-import brandLogo from "@/assets/gallery/Logo.png";
+import brandLogo from "@/assets/gallery/Logo-header.png";
 
 export function Header() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -24,14 +24,14 @@ export function Header() {
       className={cn(
         "fixed inset-x-0 top-0 z-50 transition-all duration-500",
         transparent
-          ? "bg-gradient-to-b from-black/85 via-black/40 to-transparent py-4 md:py-5"
-          : "border-b border-[#bfa15f]/25 bg-[#0c1a14]/95 backdrop-blur-md shadow-lg py-3 md:py-3.5",
+          ? "bg-gradient-to-b from-black/85 via-black/45 to-transparent py-3.5 md:py-4"
+          : "border-b border-[#bfa15f]/25 bg-[#0c1a14]/95 backdrop-blur-md shadow-lg py-2.5 md:py-3",
       )}
     >
-      <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-6 px-6 md:px-10">
+      <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-4 lg:gap-6 px-5 sm:px-6 md:px-10">
         <Link
           to="/"
-          className="flex items-center gap-3 transition-transform duration-300 hover:scale-[1.02] z-10 shrink-0"
+          className="flex items-center transition-transform duration-300 hover:scale-[1.02] z-10 shrink-0"
           aria-label={`${site.name}, home`}
         >
           <img
@@ -40,15 +40,15 @@ export function Header() {
             className={cn(
               "w-auto object-contain transition-all duration-300",
               transparent
-                ? "h-16 md:h-20 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
-                : "h-13 md:h-16 drop-shadow-sm",
+                ? "h-16 sm:h-20 lg:h-20 xl:h-24 drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
+                : "h-13 sm:h-16 xl:h-18 drop-shadow-sm",
             )}
           />
         </Link>
 
         {/* Center Navigation Tabs */}
         <nav
-          className="hidden items-center gap-3.5 lg:flex lg:absolute lg:left-1/2 lg:-translate-x-1/2 xl:gap-6 2xl:gap-8 z-10"
+          className="hidden items-center justify-center gap-3.5 lg:flex xl:gap-6 2xl:gap-8 z-10"
           aria-label="Primary"
         >
           {primaryNav.map((item) => (
