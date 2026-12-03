@@ -26,52 +26,82 @@ export const Route = createFileRoute("/blogs/$slug")({
   head: ({ loaderData }) => {
     if (!loaderData?.post) return {};
     const { post } = loaderData;
+    const seoTitle =
+      post.metaTitle ?? `${post.title} | Très CHIC Event Planning & Design`;
+    const seoDesc = post.metaDescription ?? post.excerpt;
+    const canonicalUrl = `https://treschiceventplanning.com/blogs/${post.slug}`;
+
+    const graphSchemas: Record<string, unknown>[] = [
+      {
+        "@type": "BlogPosting",
+        "@id": `${canonicalUrl}#article`,
+        headline: post.title,
+        description: seoDesc,
+        image: post.image,
+        datePublished: post.isoDate,
+        dateModified: post.isoDate,
+        keywords: post.tags.join(", "),
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": canonicalUrl,
+        },
+        url: canonicalUrl,
+        author: {
+          "@type": "Person",
+          name: post.author.name,
+          jobTitle: post.author.role,
+          sameAs: site.instagram,
+        },
+        publisher: {
+          "@type": "Organization",
+          name: site.name,
+          logo: {
+            "@type": "ImageObject",
+            url: "https://treschiceventplanning.com/favicon.png",
+          },
+        },
+      },
+    ];
+
+    if (post.faqs && post.faqs.length > 0) {
+      graphSchemas.push({
+        "@type": "FAQPage",
+        "@id": `${canonicalUrl}#faq`,
+        mainEntity: post.faqs.map((faq) => ({
+          "@type": "Question",
+          name: faq.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: faq.answer,
+          },
+        })),
+      });
+    }
+
     return {
       meta: [
+        { title: seoTitle },
+        { name: "description", content: seoDesc },
+        { name: "keywords", content: post.tags.join(", ") },
         {
-          title: `${post.title} | Très CHIC Event Planning & Design`,
+          name: "robots",
+          content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
         },
-        {
-          name: "description",
-          content: post.excerpt,
-        },
-        {
-          property: "og:title",
-          content: `${post.title} | Très CHIC`,
-        },
-        {
-          property: "og:description",
-          content: post.excerpt,
-        },
-        {
-          property: "og:url",
-          content: `https://treschiceventplanning.com/blogs/${post.slug}`,
-        },
-        {
-          property: "og:image",
-          content: post.image,
-        },
-        {
-          name: "twitter:card",
-          content: "summary_large_image",
-        },
-        {
-          name: "twitter:title",
-          content: `${post.title} | Très CHIC`,
-        },
-        {
-          name: "twitter:description",
-          content: post.excerpt,
-        },
-        {
-          name: "twitter:image",
-          content: post.image,
-        },
+        { property: "og:type", content: "article" },
+        { property: "og:title", content: seoTitle },
+        { property: "og:description", content: seoDesc },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:image", content: post.image },
+        { property: "article:published_time", content: post.isoDate },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: seoTitle },
+        { name: "twitter:description", content: seoDesc },
+        { name: "twitter:image", content: post.image },
       ],
       links: [
         {
           rel: "canonical",
-          href: `https://treschiceventplanning.com/blogs/${post.slug}`,
+          href: canonicalUrl,
         },
       ],
       scripts: [
@@ -79,23 +109,7 @@ export const Route = createFileRoute("/blogs/$slug")({
           type: "application/ld+json",
           children: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "BlogPosting",
-            headline: post.title,
-            description: post.excerpt,
-            image: post.image,
-            datePublished: post.date,
-            url: `https://treschiceventplanning.com/blogs/${post.slug}`,
-            author: {
-              "@type": "Person",
-              name: post.author.name,
-              jobTitle: post.author.role,
-              sameAs: site.instagram,
-            },
-            publisher: {
-              "@type": "Organization",
-              name: site.name,
-              logo: "https://treschiceventplanning.com/favicon.png",
-            },
+            "@graph": graphSchemas,
           }),
         },
       ],
@@ -206,6 +220,35 @@ function BlogPostDetailPage() {
         return;
       }
 
+      if (trimmed === "---") {
+        elements.push(<hr key={`hr-${index}`} className="my-10 border-border/60" />);
+        return;
+      }
+
+      const imageMatch = trimmed.match(/^!\[(.*?)\]\((.*?)\)$/);
+      if (imageMatch) {
+        const imgAlt = imageMatch[1] ?? "";
+        const imgSrc = imageMatch[2] ?? "";
+        elements.push(
+          <figure key={`img-${index}`} className="my-10">
+            <div className="overflow-hidden rounded-xs border border-border/80 shadow-md">
+              <img
+                src={imgSrc}
+                alt={imgAlt}
+                loading="lazy"
+                className="w-full aspect-[16/10] object-cover"
+              />
+            </div>
+            {imgAlt ? (
+              <figcaption className="mt-2.5 text-center text-xs italic text-muted-foreground">
+                {imgAlt}
+              </figcaption>
+            ) : null}
+          </figure>
+        );
+        return;
+      }
+
       if (trimmed.startsWith("> ")) {
         elements.push(
           <blockquote
@@ -243,12 +286,19 @@ function BlogPostDetailPage() {
           </h3>
         );
       } else if (trimmed.startsWith("## ")) {
+        const headingText = trimmed.replace(/^##\s+/, "");
+        const headingId = headingText
+          .toLowerCase()
+          .replace(/&/g, "and")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "");
         elements.push(
           <h2
+            id={headingId}
             key={`h2-${index}`}
-            className="font-display text-2xl md:text-3xl text-emerald mt-14 mb-4 border-b border-border/50 pb-3"
+            className="scroll-mt-28 font-display text-2xl md:text-3xl text-emerald mt-14 mb-4 border-b border-border/50 pb-3"
           >
-            {renderInlineText(trimmed.replace(/^##\s+/, ""))}
+            {renderInlineText(headingText)}
           </h2>
         );
       } else if (trimmed.startsWith("# ")) {
@@ -495,11 +545,24 @@ function renderInlineText(text: string): React.ReactNode {
         if (!targetPath) targetPath = "/";
       }
 
+      const isAnchor = targetPath.startsWith("#");
       const isInternal = targetPath.startsWith("/");
 
       // Beautiful luxury gold/emerald highlighted badge for internal & external anchor texts
       const highlightedAnchorClass =
         "inline-flex items-center gap-1 font-semibold text-emerald bg-gold/15 px-2 py-0.5 rounded-xs border-b-2 border-gold hover:bg-gold/30 hover:text-ink transition-all duration-200 mx-0.5 group/link shadow-2xs";
+
+      if (isAnchor) {
+        return (
+          <a
+            key={i}
+            href={targetPath}
+            className="font-medium text-emerald underline decoration-gold/70 underline-offset-4 hover:text-gold transition-colors"
+          >
+            {cleanText}
+          </a>
+        );
+      }
 
       if (isInternal) {
         return (
